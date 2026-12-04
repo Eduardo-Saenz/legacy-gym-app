@@ -33,6 +33,7 @@ export default async function CoachPage() {
   ]);
   return (
     <Portal title="Portal del coach" back="/coach">
+      <Link href="/coach/planificacion">Planificación de rutinas</Link>
       <Panel title="Clientes activos">
         {!clients.length && <p>Todavía no tienes clientes activos.</p>}
         <ul className="grid gap-2">

@@ -64,6 +64,9 @@ test.afterAll(async () => {
         >`select id from gym_api.clients where profile_id in ${tx(ids)}`;
         const clientIds = clients.map(({ id }) => id);
         if (clientIds.length) {
+          await tx`delete from gym_private.workout_start_requests where client_id in ${tx(clientIds)}`;
+          await tx`delete from gym_api.workout_revisions where workout_id in (select id from gym_api.workout_sessions where client_id in ${tx(clientIds)})`;
+          await tx`delete from gym_api.workout_sessions where client_id in ${tx(clientIds)}`;
           await tx`delete from gym_api.planning_assignment_revisions where assignment_id in (select id from gym_api.planning_assignments where client_id in ${tx(clientIds)})`;
           await tx`delete from gym_api.planning_assignments where client_id in ${tx(clientIds)}`;
           await tx`delete from gym_api.measurement_revisions where client_id in ${tx(clientIds)}`;
@@ -472,6 +475,9 @@ async function planningFlow(coach: Page, client: Page, detailPath: string) {
     client.getByText("Sentadilla de prueba · 10 reps", { exact: true }),
   ).toBeVisible();
   await client.goto("/cliente");
+  await workoutFlow(coach, client, detailPath);
+  await coach.goto(detailPath + "/planificacion");
+  await client.goto("/cliente");
   const read = client
     .getByRole("heading", {
       name: "Consultar mis rutinas asignadas y sus versiones anteriores",
@@ -490,4 +496,118 @@ async function planningFlow(coach: Page, client: Page, detailPath: string) {
   await expect(
     client.getByRole("heading", { name: "Rutina vigente", exact: true }),
   ).toBeVisible();
+}
+
+async function workoutFlow(coach: Page, client: Page, detailPath: string) {
+  await client.goto("/cliente/entrenamientos");
+  await client
+    .getByRole("button", { name: "Iniciar Sesión ficticia A", exact: true })
+    .click();
+  await expect(
+    client.getByRole("heading", {
+      name: "Sesión ficticia A · En curso",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await client.getByLabel("Repeticiones realizadas", { exact: true }).fill("8");
+  await client
+    .getByLabel("Notas del entrenamiento")
+    .fill("Registro ficticio de prueba");
+  await client
+    .getByRole("button", { name: "Guardar avance", exact: true })
+    .click();
+  await expect(client.getByRole("status")).toHaveText("Avance guardado.");
+  await client.goto("/cliente/entrenamientos");
+  await client
+    .getByRole("link", { name: "Retomar Sesión ficticia A", exact: true })
+    .click();
+  await expect(
+    client.getByLabel("Repeticiones realizadas", { exact: true }),
+  ).toHaveValue("8");
+  await client
+    .getByRole("button", { name: "Finalizar entrenamiento", exact: true })
+    .click();
+  await expect(
+    client.getByRole("heading", {
+      name: "Sesión ficticia A · Finalizado",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await client.getByText("Añadir una corrección", { exact: true }).click();
+  await client.getByLabel("Repeticiones realizadas", { exact: true }).fill("9");
+  await client
+    .getByLabel("Motivo de corrección", { exact: true })
+    .fill("Ajuste ficticio de repeticiones");
+  await client
+    .getByRole("button", { name: "Guardar corrección", exact: true })
+    .click();
+  await expect(client.getByRole("status")).toHaveText("Corrección guardada.");
+  await expect(
+    client.getByText("9 repeticiones", { exact: true }).first(),
+  ).toBeVisible();
+  await client.getByText(/^Registro original ·/).click();
+  await expect(
+    client.getByText("8 repeticiones", { exact: true }),
+  ).toBeVisible();
+  await client.goto("/cliente");
+  for (const name of [
+    "Consultar mis entrenamientos y sus revisiones",
+    "Registrar mis entrenamientos (requiere consulta)",
+    "Corregir mis entrenamientos (requiere consulta)",
+  ]) {
+    const grant = client
+      .getByRole("heading", { name, exact: true })
+      .locator("..");
+    await grant.getByRole("button", { name: "Conceder autorización" }).click();
+    await expect(
+      grant.getByRole("button", { name: "Revocar autorización" }),
+    ).toBeVisible();
+  }
+  await coach.goto(detailPath + "/entrenamientos");
+  await expect(
+    coach.getByRole("link", { name: /Sesión ficticia A · Finalizado/ }),
+  ).toHaveCount(1);
+  await coach
+    .getByRole("button", { name: "Iniciar Sesión ficticia A", exact: true })
+    .click();
+  await coach.getByLabel("Repeticiones realizadas", { exact: true }).fill("7");
+  await coach
+    .getByRole("button", { name: "Finalizar entrenamiento", exact: true })
+    .click();
+  await expect(
+    coach.getByRole("heading", {
+      name: "Sesión ficticia A · Finalizado",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await coach.getByText("Añadir una corrección", { exact: true }).click();
+  await coach.getByLabel("Repeticiones realizadas", { exact: true }).fill("6");
+  await coach
+    .getByLabel("Motivo de corrección", { exact: true })
+    .fill("Corrección ficticia del coach");
+  await coach
+    .getByRole("button", { name: "Guardar corrección", exact: true })
+    .click();
+  await expect(coach.getByRole("status")).toHaveText("Corrección guardada.");
+  const grant = client
+    .getByRole("heading", {
+      name: "Consultar mis entrenamientos y sus revisiones",
+      exact: true,
+    })
+    .locator("..");
+  await grant.getByRole("button", { name: "Revocar autorización" }).click();
+  await expect(
+    grant.getByRole("button", { name: "Conceder autorización" }),
+  ).toBeVisible();
+  await coach.goto(detailPath + "/entrenamientos");
+  await expect(
+    coach.getByRole("heading", { name: "Autorización pendiente", exact: true }),
+  ).toBeVisible();
+  await expect(
+    coach.getByRole("link", { name: /Sesión ficticia A · Finalizado/ }),
+  ).toHaveCount(0);
+  await client.goto("/cliente/entrenamientos");
+  await expect(
+    client.getByRole("link", { name: /Sesión ficticia A · Finalizado/ }),
+  ).toHaveCount(2);
 }

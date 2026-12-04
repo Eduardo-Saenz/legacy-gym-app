@@ -44,6 +44,7 @@ const planning = {
   version: "",
   assignment: "",
 };
+const training = { completed: "", pending: "", request: randomUUID() };
 let status: LocalStatus;
 let sql: ReturnType<typeof postgres> | undefined;
 
@@ -175,6 +176,9 @@ afterAll(async () => {
     const invited = await sql<{ id: string }[]>`select id from auth.users
       where email like ${"invite-" + runId + "-%@example.invalid"}`;
     await sql.begin(async (tx) => {
+      await tx`delete from gym_private.workout_start_requests where client_id in (${client.id},${client.otherId})`;
+      await tx`delete from gym_api.workout_revisions where workout_id in (select id from gym_api.workout_sessions where client_id in (${client.id},${client.otherId}))`;
+      await tx`delete from gym_api.workout_sessions where client_id in (${client.id},${client.otherId})`;
       await tx`delete from gym_api.planning_assignment_revisions where assignment_id in (select id from gym_api.planning_assignments where client_id in (${client.id},${client.otherId}))`;
       await tx`delete from gym_api.planning_assignments where client_id in (${client.id},${client.otherId})`;
       await tx`delete from gym_api.planning_program_sessions where program_version_id in (select v.id from gym_api.planning_program_versions v join gym_api.planning_programs p on p.id=v.program_id where p.membership_id=${membership.coach})`;
@@ -960,6 +964,239 @@ test("planificación: catálogo aislado, versiones inmutables y asignación con 
   expect((await consent("planning_read")).ok).toBe(true);
 });
 
+test("entrenamientos: idempotencia, avance, finalización, revisiones y permisos", async () => {
+  const start = {
+    target_client: client.id,
+    target_assignment: planning.assignment,
+    expected_assignment: 1,
+    session_position: 1,
+    idempotency_key: training.request,
+  };
+  expect((await rpc("start_workout", start, "coach")).status).toBe(403);
+  expect((await consent("workout_write")).ok).toBe(true);
+  expect((await rpc("start_workout", start, "coach")).status).toBe(403);
+  expect((await consent("workout_read")).ok).toBe(true);
+  expect(
+    (
+      await rpc(
+        "start_workout",
+        { ...start, target_client: client.otherId },
+        "client",
+      )
+    ).status,
+  ).toBe(403);
+  expect((await rpc("start_workout", start, "colleague")).status).toBe(403);
+  expect(
+    (await rpc("start_workout", { ...start, session_position: 52 }, "client"))
+      .status,
+  ).toBe(403);
+  const concurrent = await Promise.all([
+    rpc("start_workout", start, "client"),
+    rpc("start_workout", start, "client"),
+  ]);
+  for (const r of concurrent) expect(r.status).toBe(200);
+  const ids = await Promise.all(concurrent.map((r) => r.json()));
+  expect(ids[0]).toBe(ids[1]);
+  training.completed = ids[0];
+  const alias = randomUUID();
+  const coachAlias = randomUUID();
+  expect(
+    await (
+      await rpc("start_workout", { ...start, idempotency_key: alias }, "client")
+    ).json(),
+  ).toBe(training.completed);
+  expect(
+    await (
+      await rpc(
+        "start_workout",
+        { ...start, idempotency_key: coachAlias },
+        "coach",
+      )
+    ).json(),
+  ).toBe(training.completed);
+  expect(
+    (await rpc("start_workout", { ...start, session_position: 2 }, "client"))
+      .status,
+  ).toBe(409);
+  const path =
+    "workout_sessions?select=id,result,revision,prescription,started_by,completed_at&id=eq." +
+    training.completed;
+  const initial = (await rows(path, "client"))[0];
+  expect(initial.started_by).toBe(account("client").id);
+  expect(initial.prescription.blocks[0].items[0].target).toBe(10);
+  expect(initial.result.exercises[0].sets).toHaveLength(3);
+  for (const actor of [
+    "otherClient",
+    "colleague",
+    "nextCoach",
+    "unprovisioned",
+  ] as const)
+    expect(await rows(path, actor)).toEqual([]);
+  expect((await data(path)).status).toBe(401);
+  expect(
+    (
+      await data("workout_sessions?id=eq." + training.completed, "client", {
+        method: "PATCH",
+        body: JSON.stringify({ started_by: account("coach").id }),
+      })
+    ).status,
+  ).toBe(403);
+  const document = structuredClone(initial.result);
+  const save = {
+    target: training.completed,
+    expected: 0,
+    document,
+    finish: false,
+  };
+  const injected = { ...document, author: account("coach").id };
+  expect(
+    (
+      await rpc(
+        "save_workout_progress",
+        { ...save, document: injected },
+        "client",
+      )
+    ).status,
+  ).toBe(400);
+  expect(
+    (await rpc("save_workout_progress", { ...save, finish: true }, "client"))
+      .status,
+  ).toBe(400);
+  const wrong = structuredClone(document);
+  wrong.exercises[0].sets[0].load = 10;
+  expect(
+    (await rpc("save_workout_progress", { ...save, document: wrong }, "client"))
+      .status,
+  ).toBe(400);
+  const forged = structuredClone(document);
+  forged.exercises[0].item = 2;
+  expect(
+    (
+      await rpc(
+        "save_workout_progress",
+        { ...save, document: forged },
+        "client",
+      )
+    ).status,
+  ).toBe(400);
+  expect((await rpc("save_workout_progress", save, "otherClient")).status).toBe(
+    403,
+  );
+  expect((await rpc("save_workout_progress", save, "client")).ok).toBe(true);
+  expect((await rows(path, "client"))[0].revision).toBe(1);
+  expect((await rpc("save_workout_progress", save, "client")).status).toBe(409);
+  for (const set of document.exercises[0].sets) set.reps = 8;
+  expect(
+    (
+      await rpc(
+        "save_workout_progress",
+        { ...save, expected: 1, document, finish: true },
+        "coach",
+      )
+    ).ok,
+  ).toBe(true);
+  expect(
+    (
+      await rpc(
+        "save_workout_progress",
+        { ...save, expected: 2, document },
+        "client",
+      )
+    ).status,
+  ).toBe(409);
+  // Even alternate keys used while open remain idempotent after completion.
+  for (const [key, actor] of [
+    [training.request, "client"],
+    [alias, "client"],
+    [coachAlias, "coach"],
+  ] as const)
+    expect(
+      await (
+        await rpc("start_workout", { ...start, idempotency_key: key }, actor)
+      ).json(),
+    ).toBe(training.completed);
+  const revisions =
+    "workout_revisions?select=revision,result,reason,recorded_by&workout_id=eq." +
+    training.completed +
+    "&order=revision.asc";
+  expect((await rows(revisions, "client"))[0].recorded_by).toBe(
+    account("coach").id,
+  );
+  const corrected = structuredClone(document);
+  corrected.exercises[0].sets[0].reps = 9;
+  const correction = {
+    target: training.completed,
+    expected: 2,
+    document: corrected,
+    explanation: "Corrección ficticia",
+  };
+  expect((await rpc("correct_workout", correction, "coach")).status).toBe(403);
+  expect(
+    (await rpc("correct_workout", { ...correction, explanation: "" }, "client"))
+      .status,
+  ).toBe(400);
+  expect((await consent("workout_correct")).ok).toBe(true);
+  expect((await rpc("correct_workout", correction, "coach")).ok).toBe(true);
+  const race = await Promise.all([
+    rpc("correct_workout", { ...correction, expected: 3 }, "client"),
+    rpc("correct_workout", { ...correction, expected: 3 }, "client"),
+  ]);
+  expect(race.map((r) => r.status).sort()).toEqual([204, 409]);
+  const history = await rows(revisions, "client");
+  expect(history).toHaveLength(3);
+  expect(history[0].result.exercises[0].sets[0].reps).toBe(8);
+  expect(history[1].result.exercises[0].sets[0].reps).toBe(9);
+  expect((await rows(path, "client"))[0].result.exercises[0].sets[0].reps).toBe(
+    8,
+  );
+  expect(
+    (
+      await data(
+        "workout_revisions?workout_id=eq." + training.completed,
+        "client",
+        { method: "DELETE" },
+      )
+    ).status,
+  ).toBe(403);
+  expect((await consent("workout_read", false)).ok).toBe(true);
+  expect(await rows(path, "coach")).toEqual([]);
+  expect(await rows(revisions, "coach")).toEqual([]);
+  expect(
+    (await rpc("correct_workout", { ...correction, expected: 4 }, "coach"))
+      .status,
+  ).toBe(403);
+  expect((await consent("workout_read")).ok).toBe(true);
+  // An old or replaced assignment cannot start a new session.
+  await sql!`update gym_api.planning_assignments set replaced_at=clock_timestamp() where id=${planning.assignment}`;
+  expect(
+    (
+      await rpc(
+        "start_workout",
+        { ...start, idempotency_key: randomUUID() },
+        "client",
+      )
+    ).status,
+  ).toBe(403);
+  await sql!`update gym_api.planning_assignments set replaced_at=null where id=${planning.assignment}`;
+  expect(
+    (
+      await rpc(
+        "start_workout",
+        { ...start, expected_assignment: 2, idempotency_key: randomUUID() },
+        "client",
+      )
+    ).status,
+  ).toBe(409);
+  const response = await rpc(
+    "start_workout",
+    { ...start, idempotency_key: randomUUID() },
+    "client",
+  );
+  expect(response.ok).toBe(true);
+  training.pending = await response.json();
+  expect(training.pending).not.toBe(training.completed);
+});
+
 test("la revocación y el cambio de coach surten efecto con los JWT originales", async () => {
   const db = sql!;
   expect(await rows(target, "coach")).toEqual([{ id: client.id }]);
@@ -998,6 +1235,55 @@ test("la revocación y el cambio de coach surten efecto con los JWT originales",
   ]);
   expect(await rows(assignments, "coach")).toEqual([]);
   expect(await rows(assignments, "nextCoach")).toEqual([]);
+  const workoutPath = "workout_sessions?select=id&client_id=eq." + client.id;
+  expect(await rows(workoutPath, "coach")).toEqual([]);
+  expect(await rows(workoutPath, "nextCoach")).toEqual([]);
+  expect((await consent("workout_read", true, relationship.next)).ok).toBe(
+    true,
+  );
+  expect(await rows(workoutPath, "nextCoach")).toHaveLength(2);
+  expect(
+    await rows(
+      "workout_revisions?select=revision&workout_id=eq." + training.completed,
+      "nextCoach",
+    ),
+  ).toHaveLength(3);
+  expect((await consent("workout_read", false, relationship.next)).ok).toBe(
+    true,
+  );
+  expect(await rows(workoutPath, "nextCoach")).toEqual([]);
+  const startOld = {
+    target_client: client.id,
+    target_assignment: planning.assignment,
+    expected_assignment: 1,
+    session_position: 1,
+    idempotency_key: randomUUID(),
+  };
+  expect((await rpc("start_workout", startOld, "client")).status).toBe(403);
+  const pending = (
+    await rows(
+      "workout_sessions?select=result&id=eq." + training.pending,
+      "client",
+    )
+  )[0];
+  for (const exercise of pending.result.exercises) {
+    exercise.skipped = true;
+    exercise.sets = [];
+  }
+  expect(
+    (
+      await rpc(
+        "save_workout_progress",
+        {
+          target: training.pending,
+          expected: 0,
+          document: pending.result,
+          finish: true,
+        },
+        "client",
+      )
+    ).ok,
+  ).toBe(true);
   expect((await consent("planning_read", true, relationship.next)).ok).toBe(
     true,
   );

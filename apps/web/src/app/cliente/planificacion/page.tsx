@@ -15,6 +15,9 @@ export default async function MyPlanning() {
       <Link href="/cliente/planificacion/biblioteca">
         Biblioteca de ejercicios
       </Link>
+      <Link href="/cliente/entrenamientos">
+        Registrar o retomar un entrenamiento
+      </Link>
       <AssignmentHistory history={history} />
     </Portal>
   );

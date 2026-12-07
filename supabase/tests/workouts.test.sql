@@ -1,0 +1,10 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=gym_api,gym_private,extensions,public;
+select no_plan();
+select ok(relrowsecurity,'RLS: '||relname) from pg_class where oid in ('gym_api.workout_sessions'::regclass,'gym_api.workout_revisions'::regclass,'gym_private.workout_start_requests'::regclass);
+select ok(not has_table_privilege('authenticated',c.oid,'INSERT,UPDATE,DELETE'),'Sin mutación directa: '||c.relname) from pg_class c where oid in ('gym_api.workout_sessions'::regclass,'gym_api.workout_revisions'::regclass);
+select ok(not has_table_privilege('authenticated','gym_private.workout_start_requests','SELECT'),'Solicitudes privadas');
+select ok(not has_function_privilege('anon',p.oid,'EXECUTE'),'RPC sin acceso anónimo: '||p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='gym_api' and p.proname in ('start_workout','save_workout_progress','correct_workout');
+select * from finish();
+rollback;

@@ -43,10 +43,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Iniciar Supabase local
-        run: pnpm db:start > /tmp/legacy-gym-supabase.log 2>&1
+        run: pnpm db:start > /dev/null 2>&1
       - name: Reconstruir la base ficticia del runner
         run: pnpm exec supabase db reset --local
       - run: pnpm db:test
+      - name: Probar restauración aislada con datos ficticios
+        run: pnpm ops:restore:drill
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e:access

@@ -1,6 +1,6 @@
 # Legacy Gym App
 
-Plataforma web para coaches deportivos y sus clientes. La Fase 2 incorpora acceso por correo y contraseña, invitaciones, ficha personal, mediciones con revisiones y consentimiento por relación. La aplicación usa Next.js App Router, TypeScript estricto, Tailwind y Supabase Auth/PostgreSQL.
+Plataforma web para coaches deportivos y sus clientes. La Fase 2 incorpora acceso por correo y contraseña, invitaciones, ficha personal, mediciones con revisiones y consentimiento por relación. La Fase 3A añade catálogo de ejercicios, rutinas versionadas y asignaciones con consentimiento. La aplicación usa Next.js App Router, TypeScript estricto, Tailwind y Supabase Auth/PostgreSQL.
 
 ## Desarrollo local en WSL2
 
@@ -50,4 +50,4 @@ corepack pnpm test:e2e:access
 
 En un Linux sin las bibliotecas del navegador, usa `corepack pnpm exec playwright install --with-deps chromium`. La suite completa de Playwright usa el build en el puerto 3100 y requiere Supabase y Mailpit locales. `corepack pnpm test:e2e` ejecuta la comprobación web independiente. GitHub Actions valida la web y reconstruye la base en trabajos separados. Las suites crean y retiran sus propios datos ficticios.
 
-Consulta [la implementación de la Fase 2](docs/phase-2.md), el [contrato HTTP de mediciones](docs/measurements.openapi.yaml) y el [índice de documentación](docs/README.md).
+Consulta [la planificación de la Fase 3A](docs/phase-3a.md), [la implementación de la Fase 2](docs/phase-2.md), el [contrato HTTP de mediciones](docs/measurements.openapi.yaml) y el [índice de documentación](docs/README.md).

@@ -6,6 +6,9 @@ export const scopes = {
   client_profile_write: "Editar mi ficha",
   measurement_read: "Consultar todo mi historial de mediciones y revisiones",
   measurement_write: "Registrar mediciones",
+  planning_read: "Consultar mis rutinas asignadas y sus versiones anteriores",
+  planning_assign:
+    "Asignar y actualizar mis rutinas (requiere permiso de consulta)",
   measurement_correct: "Corregir mediciones",
 };
 export type Scope = keyof typeof scopes;

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import {
@@ -30,6 +31,7 @@ export default async function ClientPage() {
   const active = consents[0];
   return (
     <Portal title="Portal del cliente" back="/cliente">
+      <Link href="/cliente/planificacion">Mis rutinas y ejercicios</Link>
       <ProfilePanel target={client.id} details={details} editable />
       <Panel title="Autorizaciones para mi coach">
         {active ? (
@@ -38,8 +40,8 @@ export default async function ClientPage() {
               Coach {active.coach_id} · {active.organization_name}
             </p>
             <p>
-              El historial incluye las mediciones y revisiones anteriores.
-              Puedes retirar cada permiso en cualquier momento.
+              Los permisos de consulta incluyen las versiones anteriores de cada
+              historial. Puedes retirar cada permiso en cualquier momento.
             </p>
             <ul className="grid gap-4">
               {(Object.keys(scopes) as Scope[]).map((scope) => {

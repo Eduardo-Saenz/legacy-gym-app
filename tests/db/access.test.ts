@@ -37,6 +37,13 @@ const relationship = {
   other: randomUUID(),
   next: randomUUID(),
 };
+const planning = {
+  exercise: "",
+  template: "",
+  program: "",
+  version: "",
+  assignment: "",
+};
 let status: LocalStatus;
 let sql: ReturnType<typeof postgres> | undefined;
 
@@ -168,6 +175,14 @@ afterAll(async () => {
     const invited = await sql<{ id: string }[]>`select id from auth.users
       where email like ${"invite-" + runId + "-%@example.invalid"}`;
     await sql.begin(async (tx) => {
+      await tx`delete from gym_api.planning_assignment_revisions where assignment_id in (select id from gym_api.planning_assignments where client_id in (${client.id},${client.otherId}))`;
+      await tx`delete from gym_api.planning_assignments where client_id in (${client.id},${client.otherId})`;
+      await tx`delete from gym_api.planning_program_sessions where program_version_id in (select v.id from gym_api.planning_program_versions v join gym_api.planning_programs p on p.id=v.program_id where p.membership_id=${membership.coach})`;
+      await tx`delete from gym_api.planning_program_versions where program_id in (select id from gym_api.planning_programs where membership_id=${membership.coach})`;
+      await tx`delete from gym_api.planning_programs where membership_id=${membership.coach}`;
+      await tx`delete from gym_api.planning_session_versions where template_id in (select id from gym_api.planning_templates where membership_id=${membership.coach})`;
+      await tx`delete from gym_api.planning_templates where membership_id=${membership.coach}`;
+      await tx`delete from gym_api.planning_exercises where membership_id=${membership.coach}`;
       await tx`delete from gym_api.measurement_revisions where client_id in (${client.id}, ${client.otherId})`;
       await tx`delete from gym_api.measurements where client_id in (${client.id}, ${client.otherId})`;
       await tx`delete from gym_private.client_profile_edits where client_id in (${client.id}, ${client.otherId})`;
@@ -660,6 +675,291 @@ test("canje atómico y específico de una emisión sin vincular cuentas existent
   expect(created.total).toBe(1);
 });
 
+test("planificación: catálogo aislado, versiones inmutables y asignación con consentimiento", async () => {
+  const exercise = {
+    member: membership.coach,
+    target: null,
+    expected: null,
+    exercise_name: "Sentadilla ficticia",
+    exercise_description: "",
+    instructions: "Técnica ficticia original",
+    material: "Sin material",
+    exercise_category: "strength",
+    compatible: ["sets", "reps", "rest"],
+    video: null,
+    visible: true,
+    archive: false,
+  };
+  expect((await rpc("save_planning_exercise", exercise, "client")).status).toBe(
+    403,
+  );
+  expect(
+    (
+      await rpc(
+        "save_planning_exercise",
+        { ...exercise, member: membership.colleague },
+        "coach",
+      )
+    ).status,
+  ).toBe(403);
+  let response = await rpc("save_planning_exercise", exercise, "coach");
+  expect(response.status).toBe(200);
+  planning.exercise = await response.json();
+  const catalog = "planning_exercises?select=id&id=eq." + planning.exercise;
+  expect(await rows(catalog, "client")).toHaveLength(1);
+  for (const actor of [
+    "otherClient",
+    "colleague",
+    "nextCoach",
+    "unprovisioned",
+  ] as const)
+    expect(await rows(catalog, actor)).toEqual([]);
+  expect((await data(catalog)).status).toBe(401);
+  expect(
+    (
+      await data("planning_exercises?id=eq." + planning.exercise, "coach", {
+        method: "PATCH",
+        body: JSON.stringify({ membership_id: membership.colleague }),
+      })
+    ).status,
+  ).toBe(403);
+  const document = {
+    schemaVersion: 1,
+    objective: "Sesión ficticia",
+    blocks: [
+      {
+        kind: "standard",
+        name: "Fuerza",
+        notes: "",
+        rounds: 1,
+        exerciseRest: 0,
+        roundRest: 0,
+        items: [
+          {
+            exerciseId: planning.exercise,
+            mode: "reps",
+            target: 10,
+            sets: 3,
+            setRest: 30,
+            load: null,
+            distance: null,
+            notes: "",
+          },
+        ],
+      },
+    ],
+  };
+  const template = {
+    member: membership.coach,
+    target: null,
+    expected: null,
+    template_name: "Sesión A",
+    document,
+    publish: true,
+    copy_version: null,
+  };
+  const spoofed = structuredClone(document);
+  Object.assign(spoofed.blocks[0].items[0], {
+    exercise: { name: "Contenido inyectado" },
+  });
+  expect(
+    (
+      await rpc(
+        "save_planning_template",
+        { ...template, document: spoofed },
+        "coach",
+      )
+    ).status,
+  ).toBe(400);
+  response = await rpc("save_planning_template", template, "coach");
+  expect(response.status).toBe(200);
+  planning.template = await response.json();
+  const sessions = await rows(
+    "planning_session_versions?select=id,content&template_id=eq." +
+      planning.template,
+    "coach",
+  );
+  const sessionId = sessions[0].id;
+  expect(sessions[0].content.blocks[0].items[0].exercise.technique).toBe(
+    exercise.instructions,
+  );
+  expect(
+    (
+      await rpc(
+        "save_planning_exercise",
+        {
+          ...exercise,
+          target: planning.exercise,
+          expected: 1,
+          instructions: "Técnica modificada",
+          archive: true,
+        },
+        "coach",
+      )
+    ).ok,
+  ).toBe(true);
+  expect(
+    (
+      await rpc(
+        "save_planning_exercise",
+        { ...exercise, target: planning.exercise, expected: 1 },
+        "coach",
+      )
+    ).status,
+  ).toBe(409);
+  const publish = {
+    member: membership.coach,
+    target: null,
+    expected: null,
+    program_name: "Programa ficticio",
+    frequency: 3,
+    entries: [{ sessionVersionId: sessionId, suggestedOn: null }],
+    personal_client: null,
+  };
+  response = await rpc("publish_planning_program", publish, "coach");
+  expect(response.status).toBe(200);
+  planning.program = await response.json();
+  const versions = await rows(
+    "planning_program_versions?select=id&program_id=eq." + planning.program,
+    "coach",
+  );
+  planning.version = versions[0].id;
+  const assign = {
+    target_client: client.id,
+    program_version: planning.version,
+    observed_assignment: null,
+    observed_revision: null,
+    replace_existing: false,
+  };
+  expect((await rpc("assign_planning_program", assign, "coach")).status).toBe(
+    403,
+  );
+  expect((await consent("planning_assign")).ok).toBe(true);
+  expect((await rpc("assign_planning_program", assign, "coach")).status).toBe(
+    403,
+  );
+  expect((await consent("planning_read")).ok).toBe(true);
+  expect((await rpc("assign_planning_program", assign, "client")).status).toBe(
+    403,
+  );
+  expect(
+    (
+      await rpc(
+        "assign_planning_program",
+        { ...assign, target_client: client.otherId },
+        "coach",
+      )
+    ).status,
+  ).toBe(403);
+  const concurrent = await Promise.all([
+    rpc("assign_planning_program", assign, "coach"),
+    rpc("assign_planning_program", assign, "coach"),
+  ]);
+  expect(concurrent.map((r) => r.status).sort()).toEqual([200, 409]);
+  planning.assignment = await concurrent.find((r) => r.status === 200)!.json();
+  const assignments =
+    "planning_assignment_status?select=id,current&client_id=eq." + client.id;
+  expect(await rows(assignments, "client")).toEqual([
+    { id: planning.assignment, current: true },
+  ]);
+  for (const actor of ["otherClient", "colleague", "nextCoach"] as const)
+    expect(await rows(assignments, actor)).toEqual([]);
+  expect(
+    await rows(
+      "planning_templates?select=id&id=eq." + planning.template,
+      "client",
+    ),
+  ).toEqual([]);
+  const sessionPath =
+    "planning_session_versions?select=id,content&id=eq." + sessionId;
+  expect(await rows(sessionPath, "client")).toHaveLength(1);
+  expect(await rows(sessionPath, "otherClient")).toEqual([]);
+  expect(
+    (
+      await data("planning_session_versions?id=eq." + sessionId, "coach", {
+        method: "PATCH",
+        body: JSON.stringify({ name: "Reescritura" }),
+      })
+    ).status,
+  ).toBe(403);
+  // Republish with a different prescription: the original assignment retains its version and snapshot.
+  const next = structuredClone(document);
+  next.blocks[0].items[0].target = 15;
+  expect(
+    (
+      await rpc(
+        "save_planning_template",
+        { ...template, target: planning.template, expected: 1, document: next },
+        "coach",
+      )
+    ).ok,
+  ).toBe(true);
+  expect(
+    (
+      await rpc(
+        "save_planning_template",
+        { ...template, target: planning.template, expected: 1 },
+        "coach",
+      )
+    ).status,
+  ).toBe(409);
+  const newSessions = await rows(
+    "planning_session_versions?select=id,version&template_id=eq." +
+      planning.template,
+    "coach",
+  );
+  expect(
+    (
+      await rpc(
+        "publish_planning_program",
+        {
+          ...publish,
+          target: planning.program,
+          expected: 1,
+          entries: [
+            {
+              sessionVersionId: newSessions.find(
+                (v: { version: number }) => v.version === 2,
+              ).id,
+              suggestedOn: null,
+            },
+          ],
+        },
+        "coach",
+      )
+    ).ok,
+  ).toBe(true);
+  expect(
+    await rows(
+      "planning_assignment_revisions?select=program_version_id&assignment_id=eq." +
+        planning.assignment,
+      "client",
+    ),
+  ).toEqual([{ program_version_id: planning.version }]);
+  const historical = await rows(sessionPath, "client");
+  expect(historical[0].content.blocks[0].items[0].target).toBe(10);
+  expect(historical[0].content.blocks[0].items[0].exercise.technique).toBe(
+    exercise.instructions,
+  );
+  expect((await consent("planning_read", false)).ok).toBe(true);
+  expect(await rows(assignments, "coach")).toEqual([]);
+  expect(
+    (
+      await rpc(
+        "assign_planning_program",
+        {
+          ...assign,
+          observed_assignment: planning.assignment,
+          observed_revision: 1,
+        },
+        "coach",
+      )
+    ).status,
+  ).toBe(403);
+  expect(await rows(assignments, "client")).toHaveLength(1);
+  expect((await consent("planning_read")).ok).toBe(true);
+});
+
 test("la revocación y el cambio de coach surten efecto con los JWT originales", async () => {
   const db = sql!;
   expect(await rows(target, "coach")).toEqual([{ id: client.id }]);
@@ -691,6 +991,27 @@ test("la revocación y el cambio de coach surten efecto con los JWT originales",
     await tx`insert into gym_private.coach_client_relationships (id, client_id, coach_membership_id)
       values (${relationship.next}, ${client.id}, ${membership.nextCoach})`;
   });
+  const assignments =
+    "planning_assignment_status?select=id,current&client_id=eq." + client.id;
+  expect(await rows(assignments, "client")).toEqual([
+    { id: planning.assignment, current: false },
+  ]);
+  expect(await rows(assignments, "coach")).toEqual([]);
+  expect(await rows(assignments, "nextCoach")).toEqual([]);
+  expect((await consent("planning_read", true, relationship.next)).ok).toBe(
+    true,
+  );
+  expect(await rows(assignments, "nextCoach")).toHaveLength(1);
+  expect(
+    await rows(
+      "planning_program_versions?select=id&id=eq." + planning.version,
+      "nextCoach",
+    ),
+  ).toHaveLength(1);
+  expect((await consent("planning_read", false, relationship.next)).ok).toBe(
+    true,
+  );
+  expect(await rows(assignments, "nextCoach")).toEqual([]);
   expect(await rows(target, "coach")).toEqual([]);
   expect(await rows(target, "nextCoach")).toEqual([]);
   expect(await rows(historyPath, "nextCoach")).toEqual([]);

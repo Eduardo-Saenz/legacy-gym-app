@@ -65,6 +65,8 @@ export async function persistWorkout(
     reason: field(form, "intent") === "correct" ? field(form, "reason") : null,
   });
   if (!result.state.error && result.client) {
+    revalidatePath("/cliente/progreso");
+    revalidatePath("/coach/clientes/" + result.client + "/progreso");
     revalidatePath("/cliente/entrenamientos", "layout");
     revalidatePath(
       "/coach/clientes/" + result.client + "/entrenamientos",

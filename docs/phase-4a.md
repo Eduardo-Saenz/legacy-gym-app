@@ -34,4 +34,4 @@ Las pruebas unitarias cubren límites de semana en Ciudad de México, cambio de 
 
 El build se valida con Webpack por la limitación de puertos de Turbopack en este entorno. Continúan aplicando las comprobaciones del README.
 
-La Fase 4B queda pendiente: procedimientos de recuperación y restauración, operación, configuración de despliegue y reglas de tratamiento de datos antes de un piloto con datos reales. La Fase 4A no incluye estadísticas avanzadas, objetivos, recomendaciones de salud ni administración de organizaciones.
+La [Fase 4B](phase-4b.md) incorpora procedimientos y un simulacro local de recuperación y restauración. La configuración de despliegue y las decisiones previas a datos reales siguen pendientes. La Fase 4A no incluye estadísticas avanzadas, objetivos, recomendaciones de salud ni administración de organizaciones.

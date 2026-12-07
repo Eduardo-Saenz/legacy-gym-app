@@ -43,6 +43,7 @@ corepack pnpm lint
 corepack pnpm typecheck
 corepack pnpm test
 corepack pnpm db:test
+corepack pnpm ops:restore:drill
 corepack pnpm build
 corepack pnpm exec playwright install chromium
 corepack pnpm test:e2e:access
@@ -50,4 +51,6 @@ corepack pnpm test:e2e:access
 
 En un Linux sin las bibliotecas del navegador, usa `corepack pnpm exec playwright install --with-deps chromium`. La suite completa de Playwright usa el build en el puerto 3100 y requiere Supabase y Mailpit locales. `corepack pnpm test:e2e` ejecuta la comprobación web independiente. GitHub Actions valida la web y reconstruye la base en trabajos separados. Las suites crean y retiran sus propios datos ficticios.
 
-Consulta [el progreso de la Fase 4A](docs/phase-4a.md), [los entrenamientos de la Fase 3B](docs/phase-3b.md), [la planificación de la Fase 3A](docs/phase-3a.md), [la implementación de la Fase 2](docs/phase-2.md), el [contrato HTTP de mediciones](docs/measurements.openapi.yaml) y el [índice de documentación](docs/README.md).
+Consulta [la preparación operativa de la Fase 4B](docs/phase-4b.md), [el progreso de la Fase 4A](docs/phase-4a.md), [los entrenamientos de la Fase 3B](docs/phase-3b.md), [la planificación de la Fase 3A](docs/phase-3a.md), [la implementación de la Fase 2](docs/phase-2.md), el [contrato HTTP de mediciones](docs/measurements.openapi.yaml) y el [índice de documentación](docs/README.md).
+
+Con la web y Supabase locales activos, `corepack pnpm ops:check` comprueba disponibilidad, migraciones y controles técnicos de acceso sin modificar datos. El simulacro `ops:restore:drill` usa un contenedor aislado y solo datos ficticios; no respalda ni restaura las filas de tu base local. El piloto real sigue condicionado a las [decisiones de datos](docs/pilot-data.md).

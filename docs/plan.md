@@ -40,3 +40,7 @@ Antes de usar datos reales, inventariar finalidad, acceso y retención de cada c
 La [Fase 3A](phase-3a.md) implementa catálogo por membresía, plantillas de sesión con versiones inmutables, programas y asignación con consentimiento separado de consulta y escritura. La consulta del historial sigue al cliente y requiere autorización nueva para un coach nuevo.
 
 La [Fase 3B](phase-3b.md) implementa inicio idempotente, avance, finalización, historial y correcciones con revisiones. Coach y cliente registran según permisos; iniciar exige una asignación vigente. El siguiente bloque del plan es la Fase 4: progreso básico y preparación del piloto.
+
+## Avance de la Fase 4
+
+La [Fase 4A](phase-4a.md) incorpora resumen de entrenamientos completados, frecuencia semanal y evolución de peso y estatura, con secciones independientes según permisos. La Fase 4B de preparación del piloto sigue pendiente: operación, recuperación, restauración aislada y decisiones previas a datos reales.

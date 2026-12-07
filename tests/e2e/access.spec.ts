@@ -342,6 +342,7 @@ test("invitación, ficha, consentimiento, corrección y recuperación de contras
     });
 
     await planningFlow(coach, client, detailPath);
+    await progressFlow(coach, client, detailPath);
     await client.goto("/cliente");
     await client.getByRole("button", { name: "Cerrar sesión" }).click();
     await client.getByRole("link", { name: "Olvidé mi contraseña" }).click();
@@ -610,4 +611,110 @@ async function workoutFlow(coach: Page, client: Page, detailPath: string) {
   await expect(
     client.getByRole("link", { name: /Sesión ficticia A · Finalizado/ }),
   ).toHaveCount(2);
+}
+
+async function progressFlow(coach: Page, client: Page, detailPath: string) {
+  await client.goto("/cliente");
+  await client.getByLabel("Valor", { exact: true }).fill("72");
+  await client.getByLabel("Fecha de medición").fill("2024-01-15");
+  await client
+    .getByRole("button", { name: "Guardar medición", exact: true })
+    .click();
+  await expect(
+    client.getByRole("heading", { name: "Peso · 72 kg", exact: true }),
+  ).toBeVisible();
+  await client.goto("/cliente/progreso");
+  await expect(
+    client.getByRole("heading", { name: "Mi progreso", exact: true }),
+  ).toBeVisible();
+  await expect(
+    client.getByRole("img", { name: "Evolución de peso", exact: true }),
+  ).toBeVisible();
+  const total = client
+    .getByText("Total histórico", { exact: true })
+    .locator("..");
+  await expect(total.locator("dd")).toHaveText("2");
+  await expect(client.getByText("Último registro:").first()).toContainText(
+    "74 kg",
+  );
+  await expect(
+    client.getByRole("heading", { name: "Frecuencia semanal", exact: true }),
+  ).toBeVisible();
+  await client.goto("/cliente");
+  const measurement = client
+    .getByRole("heading", {
+      name: "Consultar todo mi historial de mediciones y revisiones",
+      exact: true,
+    })
+    .locator("..");
+  await measurement
+    .getByRole("button", { name: "Conceder autorización" })
+    .click();
+  await expect(
+    measurement.getByRole("button", { name: "Revocar autorización" }),
+  ).toBeVisible();
+  await coach.goto(detailPath + "/progreso");
+  await expect(
+    coach.getByRole("heading", { name: "Peso", exact: true }),
+  ).toBeVisible();
+  await expect(coach.getByText("Último registro:").first()).toContainText(
+    "74 kg",
+  );
+  await expect(
+    coach.getByRole("heading", {
+      name: "Entrenamientos sin autorización",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(coach.getByText("Total histórico", { exact: true })).toHaveCount(
+    0,
+  );
+  const workout = client
+    .getByRole("heading", {
+      name: "Consultar mis entrenamientos y sus revisiones",
+      exact: true,
+    })
+    .locator("..");
+  await workout.getByRole("button", { name: "Conceder autorización" }).click();
+  await expect(
+    workout.getByRole("button", { name: "Revocar autorización" }),
+  ).toBeVisible();
+  await coach.reload();
+  await expect(
+    coach
+      .getByText("Total histórico", { exact: true })
+      .locator("..")
+      .locator("dd"),
+  ).toHaveText("2");
+  await measurement
+    .getByRole("button", { name: "Revocar autorización" })
+    .click();
+  await expect(
+    measurement.getByRole("button", { name: "Conceder autorización" }),
+  ).toBeVisible();
+  await coach.reload();
+  await expect(
+    coach.getByRole("heading", {
+      name: "Mediciones sin autorización",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    coach.getByRole("heading", { name: "Peso", exact: true }),
+  ).toHaveCount(0);
+  await expect(coach.getByText("74 kg", { exact: true })).toHaveCount(0);
+  await expect(
+    coach
+      .getByText("Total histórico", { exact: true })
+      .locator("..")
+      .locator("dd"),
+  ).toHaveText("2");
+  await coach.goto("/coach/clientes/" + randomUUID() + "/progreso");
+  await expect(
+    coach.getByRole("heading", { name: "404", exact: true }),
+  ).toBeVisible();
+  await client.goto("/cliente/progreso");
+  await expect(client.getByText("Último registro:").first()).toContainText(
+    "74 kg",
+  );
 }

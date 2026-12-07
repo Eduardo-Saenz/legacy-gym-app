@@ -24,6 +24,8 @@ export async function register(
   const { error } = await recordMeasurement(db, target, input);
   if (error) return { error: "No se pudo registrar la medición." };
   revalidatePath("/cliente");
+  revalidatePath("/cliente/progreso");
+  revalidatePath("/coach/clientes/" + target + "/progreso");
   revalidatePath("/coach/clientes/" + target);
   return { message: "Medición registrada." };
 }
@@ -52,6 +54,8 @@ export async function revise(
       error: "No se pudo corregir la medición. Revisa el valor y tus permisos.",
     };
   revalidatePath("/cliente");
+  revalidatePath("/cliente/progreso");
+  revalidatePath("/coach/clientes/" + target + "/progreso");
   revalidatePath("/coach/clientes/" + target);
   return { message: "Corrección guardada." };
 }

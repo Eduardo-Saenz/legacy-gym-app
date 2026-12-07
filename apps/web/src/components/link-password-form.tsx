@@ -30,6 +30,11 @@ export function LinkPasswordForm({ invitation }: { invitation: boolean }) {
       {invitation && (
         <>
           <input type="hidden" name="id" value={id} />
+          <p>Este piloto está dirigido a personas adultas en México.</p>
+          <label>
+            <input type="checkbox" name="adult" required />
+            Declaro que soy una persona adulta
+          </label>
           <label>
             Correo de la invitación{" "}
             <input name="email" type="email" autoComplete="email" required />

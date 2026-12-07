@@ -45,3 +45,8 @@ begin
  perform gym_api.correct_workout(workout,1,actual,'Corrección ficticia');
 end $$;
 reset role;
+-- Admission is a declaration, separate from any authorization to a coach.
+set role authenticated;
+select set_config('request.jwt.claim.sub','50000000-0000-0000-0000-000000000002',false);
+select gym_api.declare_adult(true);
+reset role;

@@ -1,3 +1,5 @@
+import { AdmissionPanel } from "@/components/admission-panel";
+import { ownAdultDeclaration } from "@/modules/access/admission";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
@@ -23,10 +25,11 @@ export default async function ClientPage() {
   const client = await ownClient(db, actor);
   if (!client) redirect("/cuenta");
 
-  const [details, history, consents] = await Promise.all([
+  const [details, history, consents, declaration] = await Promise.all([
     clientDetails(db, client.id),
     measurements(db, client.id),
     clientConsents(db, client.id),
+    ownAdultDeclaration(db),
   ]);
   const active = consents[0];
   return (
@@ -34,6 +37,7 @@ export default async function ClientPage() {
       <Link href="/cliente/planificacion">Mis rutinas y ejercicios</Link>
       <Link href="/cliente/entrenamientos">Mis entrenamientos</Link>
       <Link href="/cliente/progreso">Mi progreso</Link>
+      <AdmissionPanel declaration={declaration} />
       <ProfilePanel target={client.id} details={details} editable />
       <Panel title="Autorizaciones para mi coach">
         {active ? (

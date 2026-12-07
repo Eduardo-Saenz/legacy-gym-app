@@ -14,6 +14,8 @@
 | [Preparación operativa de la Fase 4B](phase-4b.md) | Simulacro aislado, recuperación y condiciones pendientes del piloto. |
 | [Operación y recuperación](operations/local-and-recovery.md) | Comprobación local, incidentes y pasos para una restauración. |
 | [Datos del piloto](pilot-data.md) | Inventario, público adulto en México y decisiones del responsable. |
+| [Declaración de admisión](pilot-admission.md) | Confirmación explícita de mayoría de edad, registro y límites. |
+| [Preparación del despliegue](operations/deployment-readiness.md) | Brechas concretas y secuencia para un entorno privado con datos ficticios. |
 | [Plan](plan.md) | Entregables, criterios de aceptación y aprobaciones pendientes. |
 
 Los documentos funcionales contienen las reglas vigentes. Los ADR conservan el contexto de las decisiones. Si cambia una decisión, registra un ADR nuevo, enlázalo desde el anterior y actualiza los documentos funcionales afectados.

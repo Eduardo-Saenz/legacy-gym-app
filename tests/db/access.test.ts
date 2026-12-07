@@ -176,6 +176,11 @@ afterAll(async () => {
     const invited = await sql<{ id: string }[]>`select id from auth.users
       where email like ${"invite-" + runId + "-%@example.invalid"}`;
     await sql.begin(async (tx) => {
+      const declarationActors = [...accounts.values(), ...invited].map(
+        (u) => u.id,
+      );
+      if (declarationActors.length)
+        await tx`delete from gym_private.adult_declarations where declared_by in ${tx(declarationActors)}`;
       await tx`delete from gym_private.workout_start_requests where client_id in (${client.id},${client.otherId})`;
       await tx`delete from gym_api.workout_revisions where workout_id in (select id from gym_api.workout_sessions where client_id in (${client.id},${client.otherId}))`;
       await tx`delete from gym_api.workout_sessions where client_id in (${client.id},${client.otherId})`;
@@ -564,6 +569,62 @@ test("valida escritura, autoría, titularidad y versiones del historial", async 
   expect((await consent("measurement_read")).ok).toBe(true);
 });
 
+test("declaración de adultos: exige confirmación, deriva autoría y no permite acceso ajeno", async () => {
+  expect(
+    await (await rpc("own_adult_declaration", {}, "client")).json(),
+  ).toEqual([]);
+  expect(
+    (await rpc("declare_adult", { accepted: false }, "client")).status,
+  ).toBe(400);
+  expect(
+    (await rpc("declare_adult", { accepted: null }, "client")).status,
+  ).toBe(400);
+  expect((await rpc("declare_adult", { accepted: true }, "coach")).status).toBe(
+    403,
+  );
+  expect(
+    (
+      await data("rpc/own_adult_declaration", undefined, {
+        method: "POST",
+        body: "{}",
+      })
+    ).status,
+  ).toBe(401);
+  expect((await rpc("declare_adult", { accepted: true }, "client")).ok).toBe(
+    true,
+  );
+  const own = await (await rpc("own_adult_declaration", {}, "client")).json();
+  expect(own).toHaveLength(1);
+  expect(own[0]).toMatchObject({
+    policy_version: "adults-mx-v1",
+    method: "account",
+  });
+  expect((await rpc("declare_adult", { accepted: true }, "client")).ok).toBe(
+    true,
+  );
+  expect(
+    await (await rpc("own_adult_declaration", {}, "client")).json(),
+  ).toEqual(own);
+  expect(
+    await (await rpc("own_adult_declaration", {}, "coach")).json(),
+  ).toEqual([]);
+  expect(
+    await (await rpc("own_adult_declaration", {}, "otherClient")).json(),
+  ).toEqual([]);
+  expect(
+    (
+      await rpc(
+        "declare_adult",
+        { accepted: true, client_id: client.otherId },
+        "client",
+      )
+    ).ok,
+  ).toBe(false);
+  const [record] =
+    await sql!`select count(*)::integer as total,bool_and(declared_by=${account("client").id}) as owns_actor from gym_private.adult_declarations where client_id=${client.id}`;
+  expect(record).toEqual({ total: 1, owns_actor: true });
+});
+
 test("canje atómico y específico de una emisión sin vincular cuentas existentes", async () => {
   const digest = (secret: string) =>
     createHash("sha256").update(secret).digest("hex");
@@ -607,7 +668,9 @@ test("canje atómico y específico de una emisión sin vincular cuentas existent
         email,
         password,
         email_confirm: true,
-        app_metadata: { _gym_invitation: { id, hash } },
+        app_metadata: {
+          _gym_invitation: { id, hash, adult_policy: "adults-mx-v1" },
+        },
       },
       true,
     );
@@ -624,6 +687,25 @@ test("canje atómico y específico de una emisión sin vincular cuentas existent
     "coach",
   );
   expect(denied.ok).toBe(false);
+  const undeclared = await issue("undeclared");
+  const deniedDeclaration = await auth(
+    "/admin/users",
+    {
+      email: undeclared.email,
+      password,
+      email_confirm: true,
+      app_metadata: {
+        _gym_invitation: { id: undeclared.id, hash: undeclared.hash },
+      },
+      user_metadata: { adult_policy: "adults-mx-v1" },
+    },
+    true,
+  );
+  expect(deniedDeclaration.ok).toBe(false);
+  await deniedDeclaration.body?.cancel();
+  const [unconsumed] =
+    await sql!`select state,(select count(*)::integer from auth.users where email=${undeclared.email}) as users from gym_private.client_invitations where id=${undeclared.id}`;
+  expect(unconsumed).toEqual({ state: "pending", users: 0 });
   const expired = await issue("expired");
   await sql!`update gym_private.client_invitations set created_at = created_at - interval '72 hours',
     expires_at = expires_at - interval '72 hours' where id = ${expired.id}`;
@@ -666,6 +748,15 @@ test("canje atómico y específico de una emisión sin vincular cuentas existent
   expect([...activated]).toEqual([
     { state: "consumed", proof_retained: false, relationships: 1, consents: 0 },
   ]);
+  const [declaration] =
+    await sql!`select d.policy_version,d.method,d.declared_by=u.id as actor_matches
+    from gym_private.adult_declarations d join gym_private.client_invitations i on i.id=d.source_invitation_id
+    join auth.users u on u.id=i.consumed_by where i.id=${latest.id}`;
+  expect(declaration).toEqual({
+    policy_version: "adults-mx-v1",
+    method: "activation",
+    actor_matches: true,
+  });
   const existing = await issue("existing", {
     existing: "unprovisioned-" + runId + "@example.invalid",
   });

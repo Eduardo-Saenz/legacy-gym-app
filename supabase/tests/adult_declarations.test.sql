@@ -1,0 +1,11 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=extensions,public;
+select plan(5);
+select ok((select relrowsecurity from pg_class where oid='gym_private.adult_declarations'::regclass),'Declaraciones privadas con RLS');
+select ok(not has_table_privilege('authenticated','gym_private.adult_declarations','SELECT,INSERT,UPDATE,DELETE'),'Sin acceso directo a declaraciones');
+select ok(not has_table_privilege('service_role','gym_private.adult_declarations','SELECT,INSERT,UPDATE,DELETE'),'Sin acceso administrativo genérico a declaraciones');
+select ok(not has_function_privilege('anon','gym_api.declare_adult(boolean)','EXECUTE'),'Anónimo no puede declarar');
+select ok(not has_function_privilege('anon','gym_api.own_adult_declaration()','EXECUTE'),'Anónimo no puede consultar declaraciones');
+select * from finish();
+rollback;

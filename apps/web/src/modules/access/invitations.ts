@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { adultPolicyVersion } from "./admission-policy";
 import { invitationAdmin } from "@/server/admin";
 import { localOrigin, mailpitUrl } from "@/server/settings";
 
@@ -62,7 +63,9 @@ export async function activateInvitation(
   token: string,
   email: string,
   password: string,
+  adultAccepted: boolean,
 ) {
+  if (!adultAccepted) return false;
   const admin = invitationAdmin();
   const hash = digest(token);
   const preflight = await admin
@@ -78,7 +81,9 @@ export async function activateInvitation(
     email,
     password,
     email_confirm: true,
-    app_metadata: { _gym_invitation: { id, hash } },
+    app_metadata: {
+      _gym_invitation: { id, hash, adult_policy: adultPolicyVersion },
+    },
   });
   return !error;
 }

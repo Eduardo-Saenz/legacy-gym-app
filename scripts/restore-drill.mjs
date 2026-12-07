@@ -290,6 +290,7 @@ async function drill() {
   const preserved = await sql(
     "drill_restored",
     `select json_build_object(
+ 'adult_declarations',(select count(*) from gym_private.adult_declarations),
  'pending_invitations',(select count(*) from gym_private.client_invitations where state='pending'),
  'name',(select name from gym_api.workout_sessions),
  'original',(select original_value from gym_api.measurements),
@@ -301,6 +302,7 @@ async function drill() {
  'role_bypasses_rls',(select rolsuper or rolbypassrls from pg_roles where rolname='authenticated'))`,
   );
   assert.deepEqual(JSON.parse(preserved), {
+    adult_declarations: 1,
     pending_invitations: 0,
     name: "Sesión ficticia",
     original: 75,

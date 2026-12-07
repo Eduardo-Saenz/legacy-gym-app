@@ -92,7 +92,12 @@ export async function activate(
         "Revisa el correo y usa una contraseña de al menos 12 caracteres y un máximo de 72 bytes.",
     };
 
-  if (!(await activateInvitation(id, token, email, password))) {
+  const adultAccepted = field(form, "adult") === "on";
+  if (!adultAccepted)
+    return {
+      error: "Para activar la cuenta, confirma que eres una persona adulta.",
+    };
+  if (!(await activateInvitation(id, token, email, password, adultAccepted))) {
     return {
       error:
         "La invitación no está disponible para estos datos. Contacta a tu coach.",

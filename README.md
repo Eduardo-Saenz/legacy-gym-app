@@ -30,7 +30,7 @@ Si Supabase ya estaba en marcha con una versión anterior, ejecuta `corepack pnp
    ```
 
 2. Inicia sesión como coach en la web e invita a `cliente@example.invalid`. El portal muestra vigencia, estado y entrega. Puedes reenviar o revocar una invitación pendiente.
-3. Abre el correo de invitación en Mailpit. En una ventana privada sigue el enlace, confirma el correo y establece la contraseña. Completa el nombre y, si quieres, la fecha de nacimiento. Registra una medición.
+3. Abre el correo de invitación en Mailpit. En una ventana privada sigue el enlace, confirma el correo, declara que es una persona adulta y establece la contraseña. Completa el nombre y, si quieres, la fecha de nacimiento. Registra una medición.
 4. En el portal del cliente, concede lectura de ficha e historial y permiso de corrección. Para probar el resto, concede también edición de ficha y registro de mediciones. En el portal del coach, abre el cliente y corrige una medición. Comprueba que el cliente ve el valor original y la revisión.
 5. Revoca la lectura de historial desde el portal del cliente y recarga la página del coach. La sesión anterior pierde acceso en la siguiente consulta.
 6. Cierra sesión, selecciona **Olvidé mi contraseña** y abre el correo de recuperación en Mailpit. Confirma la contraseña nueva y vuelve a iniciar sesión.

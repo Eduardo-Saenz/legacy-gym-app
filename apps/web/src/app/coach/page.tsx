@@ -52,6 +52,10 @@ export default async function CoachPage() {
         </ul>
       </Panel>
       <Panel title="Invitar a un cliente">
+        <p>
+          Invita únicamente a personas adultas para el piloto en México. La
+          persona invitada confirmará su declaración al activar la cuenta.
+        </p>
         <ActionForm action={invite} label="Enviar invitación">
           <label>
             Organización{" "}

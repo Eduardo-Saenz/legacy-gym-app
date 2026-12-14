@@ -39,6 +39,9 @@ export default async function CoachClientPage({
       <Link href={"/coach/clientes/" + id + "/entrenamientos"}>
         Entrenamientos del cliente
       </Link>
+      <Link href={"/coach/clientes/" + id + "/progreso"}>
+        Progreso del cliente
+      </Link>
       {!client.scopes.length && (
         <Panel title="Acceso pendiente">
           <p>El cliente debe conceder los permisos que quiera compartir.</p>

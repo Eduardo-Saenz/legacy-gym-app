@@ -33,6 +33,7 @@ export default async function ClientPage() {
     <Portal title="Portal del cliente" back="/cliente">
       <Link href="/cliente/planificacion">Mis rutinas y ejercicios</Link>
       <Link href="/cliente/entrenamientos">Mis entrenamientos</Link>
+      <Link href="/cliente/progreso">Mi progreso</Link>
       <ProfilePanel target={client.id} details={details} editable />
       <Panel title="Autorizaciones para mi coach">
         {active ? (

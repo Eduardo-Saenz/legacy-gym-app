@@ -19,7 +19,9 @@
     "db:test": "supabase test db --local && vitest run --config vitest.db.config.ts",
     "dev:local": "node scripts/local-web.mjs",
     "coach:local": "node scripts/provision-local-coach.mjs",
-    "test:e2e:access": "LEGACY_E2E_ACCESS=1 playwright test"
+    "test:e2e:access": "LEGACY_E2E_ACCESS=1 playwright test",
+    "ops:check": "node scripts/check-local.mjs",
+    "ops:restore:drill": "node scripts/restore-drill.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0",

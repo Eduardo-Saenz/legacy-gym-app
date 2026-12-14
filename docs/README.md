@@ -11,6 +11,9 @@
 | [Planificación de la Fase 3A](phase-3a.md) | Catálogo, versiones, asignaciones y consentimiento de rutinas. |
 | [Entrenamientos de la Fase 3B](phase-3b.md) | Registro, avance, idempotencia, correcciones y permisos. |
 | [Progreso de la Fase 4A](phase-4a.md) | Totales, frecuencia semanal y evolución de mediciones según permisos. |
+| [Preparación operativa de la Fase 4B](phase-4b.md) | Simulacro aislado, recuperación y condiciones pendientes del piloto. |
+| [Operación y recuperación](operations/local-and-recovery.md) | Comprobación local, incidentes y pasos para una restauración. |
+| [Datos del piloto](pilot-data.md) | Inventario, público adulto en México y decisiones del responsable. |
 | [Plan](plan.md) | Entregables, criterios de aceptación y aprobaciones pendientes. |
 
 Los documentos funcionales contienen las reglas vigentes. Los ADR conservan el contexto de las decisiones. Si cambia una decisión, registra un ADR nuevo, enlázalo desde el anterior y actualiza los documentos funcionales afectados.

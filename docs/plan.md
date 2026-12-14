@@ -44,3 +44,5 @@ La [Fase 3B](phase-3b.md) implementa inicio idempotente, avance, finalización, 
 ## Avance de la Fase 4
 
 La [Fase 4A](phase-4a.md) incorpora resumen de entrenamientos completados, frecuencia semanal y evolución de peso y estatura, con secciones independientes según permisos. La Fase 4B de preparación del piloto sigue pendiente: operación, recuperación, restauración aislada y decisiones previas a datos reales.
+
+La [Fase 4B](phase-4b.md) añade comprobación operativa local, simulacro de restauración aislado con cuarentena y pruebas negativas de recuperación de cuenta. El público del piloto es adulto y en México. La admisión, región de alojamiento, retención, responsables, RPO/RTO y aprobación del entorno con datos reales siguen pendientes; por eso la Fase 4 no se declara cerrada para un piloto real.

@@ -363,11 +363,38 @@ test("invitación, ficha, consentimiento, corrección y recuperación de contras
       "Cambia tu contraseña en Legacy Gym App",
       "/recuperar/cambiar",
     );
+    const recoveryHash = new URL(client.url()).hash;
     await client.getByLabel("Nueva contraseña").fill(newPassword);
     await client.getByRole("button", { name: "Guardar contraseña" }).click();
     await expect(
       client.getByText("Contraseña actualizada. Inicia sesión de nuevo."),
     ).toBeVisible();
+    // Auth must reject both the previous password and reuse of the consumed recovery proof.
+    const previousPassword = await fetch(
+      api + "/auth/v1/token?grant_type=password",
+      {
+        method: "POST",
+        headers: {
+          apikey: status.ANON_KEY,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: clientEmail, password }),
+      },
+    );
+    expect(previousPassword.ok).toBe(false);
+    await previousPassword.body?.cancel();
+    const recoveryProof = new URLSearchParams(recoveryHash.slice(1)).get(
+      "token",
+    );
+    if (!recoveryProof)
+      throw new Error("Falta la prueba de recuperación ficticia");
+    const reused = await fetch(api + "/auth/v1/verify", {
+      method: "POST",
+      headers: { apikey: status.ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ token_hash: recoveryProof, type: "recovery" }),
+    });
+    expect(reused.ok).toBe(false);
+    await reused.body?.cancel();
     await signIn(client, clientEmail, newPassword);
     await expect(
       client.getByRole("heading", { name: "Portal del cliente" }),

@@ -34,3 +34,9 @@ Antes de usar datos reales, inventariar finalidad, acceso y retención de cada c
 - **Fase 2.** La ficha y el historial siguen el [ADR 005](decisions/005-alcances-de-ficha-y-mediciones.md). El acceso es por correo y contraseña, el canje se confirma en Auth y la vinculación de cuentas existentes se difiere.
 - **Fases siguientes.** Definir quién inicia y confirma una transferencia desde la aplicación, la edición de entrenamientos y si una rutina previa permite iniciar sesiones después de un cambio de coach.
 - **Antes del piloto:** reglas para menores, región, retención, conservación legal y objetivos de recuperación. Mantener cualquier acceso excepcional deshabilitado hasta definirlo.
+
+## Avance de la Fase 3
+
+La [Fase 3A](phase-3a.md) implementa catálogo por membresía, plantillas de sesión con versiones inmutables, programas y asignación con consentimiento separado de consulta y escritura. La consulta del historial sigue al cliente y requiere autorización nueva para un coach nuevo.
+
+El siguiente bloque es la Fase 3B: registro de entrenamientos e idempotencia. Antes de implementarlo se definirán los permisos de edición y el inicio de sesiones con rutinas de relaciones anteriores.

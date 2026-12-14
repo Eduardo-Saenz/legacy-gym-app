@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   MeasurementHistory,
@@ -32,6 +33,9 @@ export default async function CoachClientPage({
 
   return (
     <Portal title={client.full_name ?? "Cliente activo"} back="/coach">
+      <Link href={"/coach/clientes/" + id + "/planificacion"}>
+        Planificación de rutinas
+      </Link>
       {!client.scopes.length && (
         <Panel title="Acceso pendiente">
           <p>El cliente debe conceder los permisos que quiera compartir.</p>

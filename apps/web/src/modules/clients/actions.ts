@@ -28,6 +28,7 @@ export async function saveProfile(
   });
   if (error) return { error: "No se pudo guardar la ficha." };
   revalidatePath("/cliente");
+  revalidatePath("/coach/clientes/" + target + "/planificacion");
   revalidatePath("/coach");
   revalidatePath("/coach/clientes/" + target);
   return { message: "Ficha guardada." };
@@ -57,6 +58,7 @@ export async function changeConsent(
   });
   if (error) return { error: "No se pudo cambiar la autorización." };
   revalidatePath("/cliente");
+  revalidatePath("/coach/clientes/" + target + "/planificacion");
   revalidatePath("/coach");
   revalidatePath("/coach/clientes/" + target);
   return {

@@ -339,7 +339,6 @@ test("invitación, ficha, consentimiento, corrección y recuperación de contras
     });
 
     await planningFlow(coach, client, detailPath);
-    await preservedSnapshotFlow(coach);
     await client.goto("/cliente");
     await client.getByRole("button", { name: "Cerrar sesión" }).click();
     await client.getByRole("link", { name: "Olvidé mi contraseña" }).click();
@@ -380,124 +379,6 @@ test("invitación, ficha, consentimiento, corrección y recuperación de contras
     await clientContext.close();
   }
 });
-
-async function planningFlow(coach: Page, client: Page, detailPath: string) {
-  coach.setDefaultTimeout(15_000);
-  for (const name of [
-    "Consultar mis rutinas asignadas y sus versiones anteriores",
-    "Asignar y actualizar mis rutinas (requiere permiso de consulta)",
-  ]) {
-    const grant = client
-      .getByRole("heading", { name, exact: true })
-      .locator("..");
-    await grant.getByRole("button", { name: "Conceder autorización" }).click();
-    await expect(
-      grant.getByRole("button", { name: "Revocar autorización" }),
-    ).toBeVisible();
-  }
-  await coach.goto("/coach/planificacion/ejercicios");
-  await coach.getByText("Crear ejercicio", { exact: true }).click();
-  await coach
-    .getByLabel("Nombre del ejercicio", { exact: true })
-    .fill("Sentadilla de prueba");
-  await coach
-    .getByLabel("Técnica e instrucciones")
-    .fill("Técnica ficticia para la prueba");
-  await coach
-    .getByLabel("Material", { exact: true })
-    .fill("Material original ficticio");
-  await coach
-    .getByLabel("Descripción", { exact: true })
-    .fill("Descripción original ficticia");
-  await coach
-    .getByLabel("Visible en la biblioteca de mis clientes activos")
-    .check();
-  await coach
-    .getByRole("button", { name: "Guardar ejercicio", exact: true })
-    .click();
-  await expect(
-    coach.getByText("Sentadilla de prueba", { exact: true }),
-  ).toBeVisible();
-  await coach.goto("/coach/planificacion");
-  await coach.getByRole("link", { name: "Crear plantilla de sesión" }).click();
-  await coach.getByLabel("Nombre de la plantilla").fill("Sesión ficticia A");
-  await coach
-    .getByLabel("Objetivo", { exact: true })
-    .fill("Practicar la técnica");
-  await coach.getByRole("button", { name: "Añadir bloque" }).click();
-  await coach.getByLabel("Nombre del bloque").fill("Fuerza");
-  await coach
-    .getByLabel("Añadir ejercicio", { exact: true })
-    .selectOption({ label: "Sentadilla de prueba" });
-  await coach.getByLabel("Repeticiones", { exact: true }).fill("10");
-  await coach
-    .getByRole("button", { name: "Vista previa", exact: true })
-    .click();
-  await expect(coach.getByText("Duración estimada total:")).toBeVisible();
-  await coach
-    .getByRole("button", { name: "Publicar versión", exact: true })
-    .click();
-  await expect(
-    coach.getByRole("heading", { name: "Versión publicada 1" }),
-  ).toBeVisible();
-  await coach.goto("/coach/planificacion");
-  await coach.getByRole("link", { name: "Crear programa de rutinas" }).click();
-  await coach
-    .getByLabel("Nombre del programa")
-    .fill("Programa ficticio de prueba");
-  await coach
-    .getByRole("button", { name: "Añadir sesión", exact: true })
-    .click();
-  await coach
-    .getByRole("button", { name: "Publicar programa", exact: true })
-    .click();
-  await expect(
-    coach.getByRole("heading", {
-      name: "Programa ficticio de prueba",
-      exact: true,
-    }),
-  ).toBeVisible();
-  await coach.goto(detailPath + "/planificacion");
-  await coach
-    .getByLabel("Programa y versión")
-    .selectOption({ label: "Programa ficticio de prueba · v1" });
-  await coach.getByLabel("Confirmo la versión que voy a asignar").check();
-  await coach
-    .getByRole("button", { name: "Confirmar asignación", exact: true })
-    .click();
-  await expect(
-    coach.getByRole("heading", { name: "Rutina vigente", exact: true }),
-  ).toBeVisible();
-  await client.goto("/cliente/planificacion");
-  await expect(
-    client.getByRole("heading", { name: "Rutina vigente", exact: true }),
-  ).toBeVisible();
-  await client
-    .getByText("Sesión 1: Sesión ficticia A", { exact: true })
-    .click();
-  await expect(
-    client.getByText("Sentadilla de prueba · 10 reps", { exact: true }),
-  ).toBeVisible();
-  await client.goto("/cliente");
-  const read = client
-    .getByRole("heading", {
-      name: "Consultar mis rutinas asignadas y sus versiones anteriores",
-      exact: true,
-    })
-    .locator("..");
-  await read.getByRole("button", { name: "Revocar autorización" }).click();
-  await expect(
-    read.getByRole("button", { name: "Conceder autorización" }),
-  ).toBeVisible();
-  await coach.reload();
-  await expect(
-    coach.getByRole("heading", { name: "Autorización pendiente" }),
-  ).toBeVisible();
-  await client.goto("/cliente/planificacion");
-  await expect(
-    client.getByRole("heading", { name: "Rutina vigente", exact: true }),
-  ).toBeVisible();
-}
 
 async function preservedSnapshotFlow(coach: Page) {
   await coach.goto("/coach/planificacion");
@@ -632,4 +513,123 @@ async function preservedSnapshotFlow(coach: Page) {
           .getByText("Sentadilla de prueba · 10 reps", { exact: true }),
       ).toBeVisible();
   }
+}
+
+async function planningFlow(coach: Page, client: Page, detailPath: string) {
+  coach.setDefaultTimeout(15_000);
+  for (const name of [
+    "Consultar mis rutinas asignadas y sus versiones anteriores",
+    "Asignar y actualizar mis rutinas (requiere permiso de consulta)",
+  ]) {
+    const grant = client
+      .getByRole("heading", { name, exact: true })
+      .locator("..");
+    await grant.getByRole("button", { name: "Conceder autorización" }).click();
+    await expect(
+      grant.getByRole("button", { name: "Revocar autorización" }),
+    ).toBeVisible();
+  }
+  await coach.goto("/coach/planificacion/ejercicios");
+  await coach.getByText("Crear ejercicio", { exact: true }).click();
+  await coach
+    .getByLabel("Nombre del ejercicio", { exact: true })
+    .fill("Sentadilla de prueba");
+  await coach
+    .getByLabel("Técnica e instrucciones")
+    .fill("Técnica ficticia para la prueba");
+  await coach
+    .getByLabel("Material", { exact: true })
+    .fill("Material original ficticio");
+  await coach
+    .getByLabel("Descripción", { exact: true })
+    .fill("Descripción original ficticia");
+  await coach
+    .getByLabel("Visible en la biblioteca de mis clientes activos")
+    .check();
+  await coach
+    .getByRole("button", { name: "Guardar ejercicio", exact: true })
+    .click();
+  await expect(
+    coach.getByText("Sentadilla de prueba", { exact: true }),
+  ).toBeVisible();
+  await coach.goto("/coach/planificacion");
+  await coach.getByRole("link", { name: "Crear plantilla de sesión" }).click();
+  await coach.getByLabel("Nombre de la plantilla").fill("Sesión ficticia A");
+  await coach
+    .getByLabel("Objetivo", { exact: true })
+    .fill("Practicar la técnica");
+  await coach.getByRole("button", { name: "Añadir bloque" }).click();
+  await coach.getByLabel("Nombre del bloque").fill("Fuerza");
+  await coach
+    .getByLabel("Añadir ejercicio", { exact: true })
+    .selectOption({ label: "Sentadilla de prueba" });
+  await coach.getByLabel("Repeticiones", { exact: true }).fill("10");
+  await coach
+    .getByRole("button", { name: "Vista previa", exact: true })
+    .click();
+  await expect(coach.getByText("Duración estimada total:")).toBeVisible();
+  await coach
+    .getByRole("button", { name: "Publicar versión", exact: true })
+    .click();
+  await expect(
+    coach.getByRole("heading", { name: "Versión publicada 1" }),
+  ).toBeVisible();
+  await coach.goto("/coach/planificacion");
+  await coach.getByRole("link", { name: "Crear programa de rutinas" }).click();
+  await coach
+    .getByLabel("Nombre del programa")
+    .fill("Programa ficticio de prueba");
+  await coach
+    .getByRole("button", { name: "Añadir sesión", exact: true })
+    .click();
+  await coach
+    .getByRole("button", { name: "Publicar programa", exact: true })
+    .click();
+  await expect(
+    coach.getByRole("heading", {
+      name: "Programa ficticio de prueba",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await coach.goto(detailPath + "/planificacion");
+  await coach
+    .getByLabel("Programa y versión")
+    .selectOption({ label: "Programa ficticio de prueba · v1" });
+  await coach.getByLabel("Confirmo la versión que voy a asignar").check();
+  await coach
+    .getByRole("button", { name: "Confirmar asignación", exact: true })
+    .click();
+  await expect(
+    coach.getByRole("heading", { name: "Rutina vigente", exact: true }),
+  ).toBeVisible();
+  await client.goto("/cliente/planificacion");
+  await expect(
+    client.getByRole("heading", { name: "Rutina vigente", exact: true }),
+  ).toBeVisible();
+  await client
+    .getByText("Sesión 1: Sesión ficticia A", { exact: true })
+    .click();
+  await expect(
+    client.getByText("Sentadilla de prueba · 10 reps", { exact: true }),
+  ).toBeVisible();
+  await client.goto("/cliente");
+  const read = client
+    .getByRole("heading", {
+      name: "Consultar mis rutinas asignadas y sus versiones anteriores",
+      exact: true,
+    })
+    .locator("..");
+  await read.getByRole("button", { name: "Revocar autorización" }).click();
+  await expect(
+    read.getByRole("button", { name: "Conceder autorización" }),
+  ).toBeVisible();
+  await coach.reload();
+  await expect(
+    coach.getByRole("heading", { name: "Autorización pendiente" }),
+  ).toBeVisible();
+  await preservedSnapshotFlow(coach);
+  await client.goto("/cliente/planificacion");
+  await expect(
+    client.getByRole("heading", { name: "Rutina vigente", exact: true }),
+  ).toBeVisible();
 }

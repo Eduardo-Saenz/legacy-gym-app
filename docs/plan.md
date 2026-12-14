@@ -32,11 +32,11 @@ Antes de usar datos reales, inventariar finalidad, acceso y retención de cada c
 - **Fase 1:** cerrar la superficie técnica de acceso y los invariantes de cliente global, relación única y autorización ligada a la relación. Los invariantes funcionales ya están aprobados. Mantener denegados los recursos y permisos aún no definidos. El workspace, CI y el esquema de acceso con datos ficticios pueden avanzar.
 
 - **Fase 2.** La ficha y el historial siguen el [ADR 005](decisions/005-alcances-de-ficha-y-mediciones.md). El acceso es por correo y contraseña, el canje se confirma en Auth y la vinculación de cuentas existentes se difiere.
-- **Fases siguientes.** Definir quién inicia y confirma una transferencia desde la aplicación, la edición de entrenamientos y si una rutina previa permite iniciar sesiones después de un cambio de coach.
+- **Fases siguientes.** Definir quién inicia y confirma una transferencia desde la aplicación. El ADR 007 cierra la corrección de entrenamientos y exige una asignación vigente para nuevos inicios.
 - **Antes del piloto:** reglas para menores, región, retención, conservación legal y objetivos de recuperación. Mantener cualquier acceso excepcional deshabilitado hasta definirlo.
 
 ## Avance de la Fase 3
 
 La [Fase 3A](phase-3a.md) implementa catálogo por membresía, plantillas de sesión con versiones inmutables, programas y asignación con consentimiento separado de consulta y escritura. La consulta del historial sigue al cliente y requiere autorización nueva para un coach nuevo.
 
-El siguiente bloque es la Fase 3B: registro de entrenamientos e idempotencia. Antes de implementarlo se definirán los permisos de edición y el inicio de sesiones con rutinas de relaciones anteriores.
+La [Fase 3B](phase-3b.md) implementa inicio idempotente, avance, finalización, historial y correcciones con revisiones. Coach y cliente registran según permisos; iniciar exige una asignación vigente. El siguiente bloque del plan es la Fase 4: progreso básico y preparación del piloto.

@@ -36,4 +36,4 @@ Las comprobaciones son las del README. `db:test` incluye controles pgTAP de RLS/
 
 No se incorpora un contrato HTTP nuevo: la interfaz usa Server Actions y la identidad de sesión. El contrato móvil de planificación se definirá cuando exista ese consumidor. No se añadieron dependencias.
 
-El registro de entrenamientos, su idempotencia y sus correcciones corresponden a la Fase 3B. Sigue pendiente decidir si una rutina anterior permite iniciar entrenamientos tras cambiar de coach. Esta fase permite consultarla y no implementa el inicio de entrenamientos. No habilita datos reales ni despliegue de producción.
+El registro de entrenamientos, su idempotencia y sus correcciones corresponden a la Fase 3B. El [ADR 007](decisions/007-registro-y-correccion-de-entrenamientos.md) exige una asignación vigente para los nuevos inicios de la Fase 3B. Esta fase permite consultarla y no implementa el inicio de entrenamientos. No habilita datos reales ni despliegue de producción.

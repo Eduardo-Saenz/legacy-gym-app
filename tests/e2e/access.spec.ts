@@ -404,7 +404,7 @@ async function preservedSnapshotFlow(coach: Page) {
     .getByLabel("Material", { exact: true })
     .fill("Material nuevo del catálogo");
   await existing
-    .getByLabel("Descripción", { exact: true })
+    .locator('textarea[name="description"]')
     .fill("Descripción nueva del catálogo");
   await Promise.all([
     coach.waitForResponse(

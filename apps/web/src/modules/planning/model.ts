@@ -61,7 +61,18 @@ export const newBlock = (): Block => ({
   roundRest: 0,
   items: [],
 });
-export function newItem(exerciseId: string, exercise: Exercise): Item {
+export function newItem(
+  exerciseId: string,
+  catalogExercise: Exercise,
+  source?: Session,
+): Item {
+  // Match freeze_planning_session: the persisted source wins over the catalog,
+  // even after removing or replacing every occurrence in the current editor.
+  const exercise =
+    source?.blocks
+      .flatMap((block) => block.items)
+      .find((item) => item.exerciseId === exerciseId)?.exercise ??
+    catalogExercise;
   return {
     exerciseId,
     exercise,

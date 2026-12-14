@@ -139,6 +139,7 @@ export function SessionEditor({
   returnTo?: string;
 }) {
   const router = useRouter();
+  const source = template?.draft ?? copy?.content;
   const [name, setName] = useState(
     template?.name ?? (copy ? (copy.name + " · copia").slice(0, 120) : ""),
   );
@@ -349,10 +350,11 @@ export function SessionEditor({
                         if (selected)
                           editItem(
                             j,
-                            newItem(selected.id, {
-                              ...selected,
-                              videoUrl: selected.video_url,
-                            }),
+                            newItem(
+                              selected.id,
+                              { ...selected, videoUrl: selected.video_url },
+                              source,
+                            ),
                           );
                       }}
                     >
@@ -487,10 +489,11 @@ export function SessionEditor({
                       ...block,
                       items: [
                         ...block.items,
-                        newItem(selected.id, {
-                          ...selected,
-                          videoUrl: selected.video_url,
-                        }),
+                        newItem(
+                          selected.id,
+                          { ...selected, videoUrl: selected.video_url },
+                          source,
+                        ),
                       ],
                     });
                 }}

@@ -1,12 +1,13 @@
 # Inventario y decisiones previas al piloto
 
-Público confirmado el 7 de diciembre de 2026: **solo personas adultas en México**. La aplicación actual no valida la mayoría de edad; debe definirse cómo verificar la admisión sin recopilar información adicional innecesaria. El entorno sigue limitado a datos ficticios.
+Público confirmado el 7 de diciembre de 2026: **solo personas adultas en México**. La aplicación registra una declaración explícita de mayoría de edad al activar o desde una cuenta existente. La revisión de admisión real sigue pendiente; una declaración no equivale a verificar documentalmente la edad. El entorno sigue limitado a datos ficticios.
 
 ## Datos existentes y acceso
 
 | Grupo | Finalidad funcional actual | Acceso ordinario |
 | --- | --- | --- |
 | Correo y credenciales de Auth | Acceso, invitación y recuperación | Auth; el servidor usa interfaces acotadas. Contraseñas y tokens nunca se incluyen en logs o documentación. |
+| Declaración de mayoría de edad, versión y fecha | Registrar la declaración de admisión del propio titular, separada del consentimiento de acceso | Registro privado con consulta acotada solo para el titular; autoría y fecha del servidor. |
 | Nombre y fecha de nacimiento opcional | Ficha del cliente | Titular; coach con lectura o edición delegada según el alcance. La finalidad de la fecha de nacimiento debe confirmarse antes del piloto. |
 | Peso y estatura, fechas y unidades | Historial y progreso descriptivo | Titular; coach con `measurement_read`. Escritura y corrección requieren sus permisos específicos. |
 | Motivos y revisiones de medición | Trazabilidad de correcciones | Mismo acceso de lectura al historial; contenido restringido, sin duplicarlo en logs. |

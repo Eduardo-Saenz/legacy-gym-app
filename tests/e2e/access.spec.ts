@@ -59,6 +59,7 @@ test.afterAll(async () => {
     const ids = users.map(({ id }) => id);
     if (ids.length) {
       await db.begin(async (tx) => {
+        await tx`delete from gym_private.adult_declarations where declared_by in ${tx(ids)}`;
         const clients = await tx<
           { id: string }[]
         >`select id from gym_api.clients where profile_id in ${tx(ids)}`;
@@ -192,9 +193,15 @@ test("invitación, ficha, consentimiento, corrección y recuperación de contras
     ).toBeVisible();
     await client.getByLabel("Correo de la invitación").fill(clientEmail);
     await client.getByLabel("Nueva contraseña").fill(password);
+    await client
+      .getByLabel("Declaro que soy una persona adulta", { exact: true })
+      .check();
     await client.getByRole("button", { name: "Activar cuenta" }).click();
     await expect(
       client.getByRole("heading", { name: "Portal del cliente" }),
+    ).toBeVisible();
+    await expect(
+      client.getByText(/Declaración de mayoría de edad registrada el/),
     ).toBeVisible();
     await client.goto("/coach");
     await expect(
@@ -396,6 +403,9 @@ test("invitación, ficha, consentimiento, corrección y recuperación de contras
     expect(reused.ok).toBe(false);
     await reused.body?.cancel();
     await signIn(client, clientEmail, newPassword);
+    await expect(
+      client.getByText(/Declaración de mayoría de edad registrada el/),
+    ).toBeVisible();
     await expect(
       client.getByRole("heading", { name: "Portal del cliente" }),
     ).toBeVisible();

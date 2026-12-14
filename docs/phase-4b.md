@@ -33,7 +33,7 @@ Las lecturas del simulacro usan `SET ROLE authenticated`, sin superusuario ni by
 | Datos de desarrollo y simulacros ficticios | Implementado |
 | Comprobación técnica local y restauración aislada | Implementado; repetir ante cambios de esquema o permisos |
 | Recuperación de cuenta y rechazo de prueba reutilizada | Cubierto por navegador |
-| Verificación de admisión de personas adultas | Pendiente de definir; el alta actual no verifica la mayoría de edad |
+| Declaración de mayoría de edad | [Implementada](pilot-admission.md), con autor, fecha y versión; la verificación y aprobación de admisión real siguen pendientes |
 | Responsable operativo y tratamiento de datos | Pendiente |
 | Región/proveedor de alojamiento y correo real | Pendiente; URLs y transporte actuales son locales |
 | Finalidad definitiva de fecha de nacimiento y notas | Pendiente antes de recopilar esos campos con datos reales |
@@ -43,3 +43,5 @@ Las lecturas del simulacro usan `SET ROLE authenticated`, sin superusuario ni by
 | Autorización para despliegue y piloto con datos reales | No otorgada en esta fase |
 
 Consulta el [procedimiento operativo](operations/local-and-recovery.md) y el [inventario y decisiones de datos](pilot-data.md). La parte técnica local puede revisarse; el piloto real sigue condicionado a resolver las filas pendientes.
+
+La [preparación del entorno alojado](operations/deployment-readiness.md) registra las restricciones actuales de URL y correo y el orden de los cambios necesarios antes de desplegar.

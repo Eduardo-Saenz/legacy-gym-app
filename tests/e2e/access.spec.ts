@@ -80,6 +80,7 @@ test.afterAll(async () => {
         >`select id from gym_api.coach_memberships where organization_id=${organization}`;
         const memberIds = members.map((m) => m.id);
         if (memberIds.length) {
+          await tx`update gym_api.planning_templates set copied_from = null where membership_id in ${tx(memberIds)}`;
           await tx`delete from gym_api.planning_program_sessions where program_version_id in (select v.id from gym_api.planning_program_versions v join gym_api.planning_programs p on p.id=v.program_id where p.membership_id in ${tx(memberIds)})`;
           await tx`delete from gym_api.planning_program_versions where program_id in (select id from gym_api.planning_programs where membership_id in ${tx(memberIds)})`;
           await tx`delete from gym_api.planning_programs where membership_id in ${tx(memberIds)}`;
@@ -382,10 +383,11 @@ test("invitación, ficha, consentimiento, corrección y recuperación de contras
 
 async function preservedSnapshotFlow(coach: Page) {
   await coach.goto("/coach/planificacion");
-  await coach
+  const original = await coach
     .getByRole("link", { name: "Sesión ficticia A", exact: true })
-    .click();
-  const original = coach.url();
+    .getAttribute("href");
+  if (!original) throw new Error("Falta la plantilla de origen");
+  await coach.goto(original);
   const copy = await coach
     .getByRole("link", { name: "Crear copia editable" })
     .getAttribute("href");
@@ -442,12 +444,12 @@ async function preservedSnapshotFlow(coach: Page) {
       .getByLabel("Añadir ejercicio", { exact: true })
       .selectOption({ label: "Sentadilla de prueba" });
     const metric = coach
-      .getByLabel("Métrica principal", { exact: true })
+      .getByRole("combobox", { name: "Métrica principal", exact: true })
       .last();
     await expect(metric).toHaveValue("reps");
     await expect(metric.locator('option[value="seconds"]')).toHaveCount(0);
     const selector = coach
-      .getByLabel("Ejercicio del catálogo", { exact: true })
+      .getByRole("combobox", { name: "Ejercicio del catálogo", exact: true })
       .last();
     await selector.selectOption({ label: "Alternativo ficticio" });
     await selector.selectOption({ label: "Sentadilla de prueba" });
@@ -463,7 +465,7 @@ async function preservedSnapshotFlow(coach: Page) {
       .getByLabel("Añadir ejercicio", { exact: true })
       .selectOption({ label: "Sentadilla de prueba" });
     await expect(
-      coach.getByLabel("Métrica principal", { exact: true }),
+      coach.getByRole("combobox", { name: "Métrica principal", exact: true }),
     ).toHaveValue("reps");
     await coach
       .getByRole("button", { name: "Vista previa", exact: true })

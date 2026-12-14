@@ -42,8 +42,19 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Probar diagnóstico sin exposición de secretos
+        run: node --test scripts/ci/supabase-diagnostics.test.mjs
       - name: Iniciar Supabase local
-        run: pnpm db:start > /tmp/legacy-gym-supabase.log 2>&1
+        id: supabase
+        run: node scripts/ci/start-supabase.mjs
+      - name: Conservar diagnóstico seguro de Supabase
+        if: ${{ always() && steps.supabase.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-start-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/legacy-gym-supabase-diagnostics/report.json
+          if-no-files-found: warn
+          retention-days: 3
       - name: Reconstruir la base ficticia del runner
         run: pnpm exec supabase db reset --local
       - run: pnpm db:test
